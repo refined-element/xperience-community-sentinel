@@ -19,7 +19,7 @@ The client is a React app bundled via webpack and embedded as a Kentico admin cl
 ## Install
 
 ```xml
-<PackageReference Include="XperienceCommunity.Sentinel.Admin" Version="0.4.5-alpha" />
+<PackageReference Include="XperienceCommunity.Sentinel.Admin" Version="0.5.0-alpha" />
 ```
 
 **No extra `Program.cs` wiring.** The existing `AddSentinel()` call in the headless package covers DI; this package just lights up the admin pages. Both packages must be on the same version.
