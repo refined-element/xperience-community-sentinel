@@ -1,8 +1,31 @@
 import React, { useState } from 'react';
 import { usePageCommand } from '@kentico/xperience-admin-base';
-import { Button, ButtonColor, ButtonSize, ButtonType } from '@kentico/xperience-admin-components';
-
-import { THEME_COLORS as COLORS } from '../theme';
+import {
+    Button,
+    ButtonColor,
+    ButtonSize,
+    ButtonType,
+    Card,
+    Checkbox,
+    Column,
+    Cols,
+    Dialog,
+    Input,
+    Link,
+    MenuItem,
+    NotificationBarInfo,
+    NotificationBarWarning,
+    Row,
+    Select,
+    Spacing,
+    Stack,
+    SubheaderDivider,
+    Switch,
+    SwitchSize,
+    TextArea,
+    TextWithLabel,
+} from '@kentico/xperience-admin-components';
+import { Code, FeedbackBar, Muted, Page, PageHeader, type Feedback } from '../shared/ui';
 
 interface RuleDto {
     readonly ruleId: string;
@@ -96,8 +119,9 @@ export const SettingsTemplate = (initial: SettingsClientProperties) => {
     const [scheduleIntervalRaw, setScheduleIntervalRaw] = useState(initial.scheduleIntervalRaw);
 
     const [isSaving, setIsSaving] = useState(false);
-    const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+    const [feedback, setFeedback] = useState<Feedback | null>(null);
     const [hasOverride, setHasOverride] = useState(initial.hasOverride);
+    const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
     const { execute: saveCmd } = usePageCommand<SaveSettingsResponse, SaveSettingsData>('SaveSettings', {
         after: (r) => {
@@ -145,10 +169,11 @@ export const SettingsTemplate = (initial: SettingsClientProperties) => {
         });
     };
 
-    const onReset = () => {
-        if (!window.confirm('Clear the override and revert to appsettings values? Next scan will use the file-layer config.')) {
-            return;
-        }
+    // Reset asks for confirmation first (Kentico Dialog instead of window.confirm), then runs
+    // the same ResetToDefaults command as before.
+    const onReset = () => setConfirmResetOpen(true);
+    const confirmReset = () => {
+        setConfirmResetOpen(false);
         setIsSaving(true);
         setFeedback(null);
         resetCmd();
@@ -161,135 +186,113 @@ export const SettingsTemplate = (initial: SettingsClientProperties) => {
     };
 
     return (
-        <div style={{ padding: '24px 32px', maxWidth: 960, margin: '0 auto', fontSize: 14 }}>
-            <header style={{ marginBottom: 20 }}>
-                <h1 style={{ margin: 0, fontSize: 26, fontWeight: 600, color: COLORS.textPrimary }}>
-                    Settings
-                </h1>
-                <p style={{ margin: '6px 0 0', color: COLORS.textMuted, lineHeight: 1.6 }}>
-                    Edit and save takes effect on the next scan — no app restart required. Locked fields
-                    (connection string, contact endpoint) live only in <code>appsettings.json</code> /
-                    env vars for security reasons.
-                </p>
-            </header>
+        <Page maxWidth={960}>
+            <PageHeader
+                title="Settings"
+                description={
+                    <>
+                        Edit and save takes effect on the next scan — no app restart required. Locked fields (connection
+                        string, contact endpoint) live only in <Code>appsettings.json</Code> / env vars for security reasons.
+                    </>
+                }
+            />
 
             {hasOverride && (
-                <div
-                    style={{
-                        padding: '10px 16px',
-                        marginBottom: 20,
-                        background: '#EEF6E0',
-                        border: `1px solid ${COLORS.limeDark}`,
-                        borderRadius: 8,
-                        color: COLORS.limeText,
-                        fontSize: 13,
-                        fontWeight: 600,
-                    }}
-                >
-                    Override active — these values win over <code>appsettings.json</code>. Reset to defaults
-                    at the bottom of the page.
-                </div>
+                <NotificationBarInfo>
+                    Override active — these values win over appsettings.json. Reset to defaults at the bottom of the page.
+                </NotificationBarInfo>
             )}
 
-            {feedback && (
-                <div
-                    role="alert"
-                    style={{
-                        padding: '10px 14px',
-                        marginBottom: 16,
-                        background: feedback.tone === 'success' ? '#F0FDF4' : '#FEF2F2',
-                        border: `1px solid ${feedback.tone === 'success' ? COLORS.success : COLORS.error}`,
-                        borderRadius: 8,
-                        color: feedback.tone === 'success' ? '#14532D' : '#7F1D1D',
-                    }}
-                >
-                    {feedback.text}
-                </div>
-            )}
+            {feedback && <FeedbackBar feedback={feedback} onDismiss={() => setFeedback(null)} />}
 
-            <MasterSwitch enabled={enabled} onChange={setEnabled} />
+            <Card headline="Sentinel">
+                <Stack spacing={Spacing.S}>
+                    <Switch
+                        switchId="sentinel-enabled"
+                        size={SwitchSize.L}
+                        label={`Sentinel is ${enabled ? 'enabled' : 'disabled'}`}
+                        value={enabled}
+                        onChange={setEnabled}
+                    />
+                    <Muted>
+                        {enabled
+                            ? 'Scheduled and manual scans run normally.'
+                            : 'Scheduled scans are skipped. Flip back on to re-activate.'}
+                    </Muted>
+                    {!enabled && (
+                        <NotificationBarWarning>Sentinel is disabled. Scheduled scans will not run until it is re-enabled and saved.</NotificationBarWarning>
+                    )}
+                </Stack>
+            </Card>
 
-            <Section title="Scan behavior">
-                <Row label="Stale content threshold (days)" hint="Sentinel:RuntimeChecks:StaleDays">
-                    <NumberField value={staleDays} onChange={setStaleDays} min={1} max={3650} />
+            <Card headline="Scan behavior">
+                <Row spacing={Spacing.L}>
+                    <Column cols={Cols.Col12} colsSm={Cols.Col6}>
+                        <NumberField id="sentinel-stale-days" label="Stale content threshold (days)" hint="Sentinel:RuntimeChecks:StaleDays" value={staleDays} onChange={setStaleDays} min={1} max={3650} />
+                    </Column>
+                    <Column cols={Cols.Col12} colsSm={Cols.Col6}>
+                        <NumberField id="sentinel-eventlog-days" label="Event log recency window (days)" hint="Sentinel:RuntimeChecks:EventLogDays" value={eventLogDays} onChange={setEventLogDays} min={1} max={3650} />
+                    </Column>
                 </Row>
-                <Row label="Event log recency window (days)" hint="Sentinel:RuntimeChecks:EventLogDays">
-                    <NumberField value={eventLogDays} onChange={setEventLogDays} min={1} max={3650} />
-                </Row>
-            </Section>
+            </Card>
 
-            <Section title="Event log mirror">
-                <Row label="Enabled" hint="Sentinel:EventLogIntegration:Enabled">
-                    <Toggle value={eventLogEnabled} onChange={setEventLogEnabled} />
-                </Row>
-                <Row label="Severity threshold" hint="Sentinel:EventLogIntegration:SeverityThreshold">
-                    <SeveritySelect value={eventLogSeverity} onChange={setEventLogSeverity} />
-                </Row>
-                <Row label="Max entries per scan" hint="Sentinel:EventLogIntegration:MaxEntriesPerScan">
-                    <NumberField value={eventLogMaxEntries} onChange={setEventLogMaxEntries} min={0} max={10000} />
-                </Row>
-            </Section>
+            <Card headline="Event log mirror">
+                <Stack spacing={Spacing.L}>
+                    <Toggle id="sentinel-eventlog-enabled" label="Enabled" hint="Sentinel:EventLogIntegration:Enabled" value={eventLogEnabled} onChange={setEventLogEnabled} />
+                    <Row spacing={Spacing.L}>
+                        <Column cols={Cols.Col12} colsSm={Cols.Col6}>
+                            <SeveritySelect id="sentinel-eventlog-severity" label="Severity threshold" hint="Sentinel:EventLogIntegration:SeverityThreshold" value={eventLogSeverity} onChange={setEventLogSeverity} />
+                        </Column>
+                        <Column cols={Cols.Col12} colsSm={Cols.Col6}>
+                            <NumberField id="sentinel-eventlog-max" label="Max entries per scan" hint="Sentinel:EventLogIntegration:MaxEntriesPerScan" value={eventLogMaxEntries} onChange={setEventLogMaxEntries} min={0} max={10000} />
+                        </Column>
+                    </Row>
+                </Stack>
+            </Card>
 
-            <Section title="Email digest">
-                <Row label="Enabled" hint="Sentinel:EmailDigest:Enabled">
-                    <Toggle value={emailDigestEnabled} onChange={setEmailDigestEnabled} />
-                </Row>
-                <Row label="Recipients" hint="Comma- or newline-separated email addresses">
-                    <textarea
+            <Card headline="Email digest">
+                <Stack spacing={Spacing.L}>
+                    <Toggle id="sentinel-digest-enabled" label="Enabled" hint="Sentinel:EmailDigest:Enabled" value={emailDigestEnabled} onChange={setEmailDigestEnabled} />
+                    <TextArea
+                        id="sentinel-digest-recipients"
+                        label="Recipients"
+                        explanationText="Comma- or newline-separated email addresses"
                         value={emailDigestRecipientsText}
                         onChange={(e) => setEmailDigestRecipientsText(e.target.value)}
-                        rows={3}
-                        style={textareaStyle}
+                        minRows={3}
                         placeholder="ops@example.com, alerts@example.com"
                     />
-                </Row>
-                <Row label="Severity threshold" hint="Sentinel:EmailDigest:SeverityThreshold">
-                    <SeveritySelect value={emailDigestSeverity} onChange={setEmailDigestSeverity} />
-                </Row>
-                <Row label="Only send when findings ≥ threshold" hint="Sentinel:EmailDigest:OnlyWhenThresholdFindings">
-                    <Toggle value={emailDigestOnlyWhenThreshold} onChange={setEmailDigestOnlyWhenThreshold} />
-                </Row>
-            </Section>
-
-            <Section title="Scan cadence">
-                <Row label="Enabled" hint="Runs automatically on the cadence below">
-                    <Toggle value={scheduleEnabled} onChange={setScheduleEnabled} />
-                </Row>
-                <Row label="Cadence" hint="Kentico scheduled task interval">
-                    <SchedulePresetSelect
-                        value={scheduleIntervalRaw}
-                        onChange={setScheduleIntervalRaw}
-                        presets={initial.schedulePresets}
+                    <SeveritySelect id="sentinel-digest-severity" label="Severity threshold" hint="Sentinel:EmailDigest:SeverityThreshold" value={emailDigestSeverity} onChange={setEmailDigestSeverity} />
+                    <Toggle
+                        id="sentinel-digest-only-threshold"
+                        label="Only send when findings ≥ threshold"
+                        hint="Sentinel:EmailDigest:OnlyWhenThresholdFindings"
+                        value={emailDigestOnlyWhenThreshold}
+                        onChange={setEmailDigestOnlyWhenThreshold}
                     />
-                </Row>
-                <div style={scheduleMetaStyle}>
-                    Status: <strong>{initial.scheduleState}</strong>
-                    {initial.scheduleState === 'missing' && ' — Save below to create the default row, or create one manually in Scheduled tasks.'}
-                    {initial.scheduleLastRunUtc && (
-                        <> · last run {new Date(initial.scheduleLastRunUtc).toLocaleString()}</>
-                    )}
-                    {initial.scheduleNextRunUtc && (
-                        <> · next run {new Date(initial.scheduleNextRunUtc).toLocaleString()}</>
-                    )}
-                    <> · </>
-                    <a href={initial.scheduledTasksUrl} style={{ color: COLORS.limeText, fontWeight: 600 }}>
-                        Edit in Scheduled tasks →
-                    </a>
-                </div>
-            </Section>
+                </Stack>
+            </Card>
 
-            <Section title="Excluded checks">
-                <p style={{ margin: '4px 0 12px', color: COLORS.textMuted, fontSize: 13 }}>
-                    Check the rules you want Sentinel to skip. Source: Sentinel:Checks:Excluded.
-                </p>
-                <ExcludedChecksList
-                    knownRules={initial.knownRules}
-                    excluded={excludedChecks}
-                    onToggle={toggleExcludedRule}
-                />
-            </Section>
+            <Card headline="Scan cadence">
+                <Stack spacing={Spacing.L}>
+                    <Toggle id="sentinel-schedule-enabled" label="Enabled" hint="Runs automatically on the cadence below" value={scheduleEnabled} onChange={setScheduleEnabled} />
+                    <SchedulePresetSelect value={scheduleIntervalRaw} onChange={setScheduleIntervalRaw} presets={initial.schedulePresets} />
+                    <Muted>
+                        Status: <strong>{initial.scheduleState}</strong>
+                        {initial.scheduleState === 'missing' && ' — Save below to create the default row, or create one manually in Scheduled tasks.'}
+                        {initial.scheduleLastRunUtc && <> · last run {new Date(initial.scheduleLastRunUtc).toLocaleString()}</>}
+                        {initial.scheduleNextRunUtc && <> · next run {new Date(initial.scheduleNextRunUtc).toLocaleString()}</>}
+                        {' · '}
+                        <Link href={initial.scheduledTasksUrl} text="Edit in Scheduled tasks" />
+                    </Muted>
+                </Stack>
+            </Card>
 
-            <div style={{ display: 'flex', gap: 12, marginTop: 24, justifyContent: 'space-between', flexWrap: 'wrap' }}>
+            <Card headline="Excluded checks" description="Check the rules you want Sentinel to skip. Source: Sentinel:Checks:Excluded.">
+                <ExcludedChecksList knownRules={initial.knownRules} excluded={excludedChecks} onToggle={toggleExcludedRule} />
+            </Card>
+
+            <div style={{ display: 'flex', gap: Spacing.M, justifyContent: 'space-between', flexWrap: 'wrap' }}>
                 <Button
                     type={ButtonType.Button}
                     label={isSaving ? 'Saving…' : 'Save settings'}
@@ -310,12 +313,24 @@ export const SettingsTemplate = (initial: SettingsClientProperties) => {
                 )}
             </div>
 
-            <ReadOnlyFooter
+            <ReadOnlySettings
                 runtimeConnectionString={initial.runtimeConnectionString}
                 contactEndpoint={initial.contactEndpoint}
                 contactIncludeContextByDefault={initial.contactIncludeContextByDefault}
             />
-        </div>
+
+            <Dialog
+                isOpen={confirmResetOpen}
+                headline="Reset to appsettings defaults?"
+                isDismissable
+                onClose={() => setConfirmResetOpen(false)}
+                headerCloseButton={{ tooltipText: 'Close' }}
+                confirmAction={{ label: 'Reset', destructive: true, onClick: confirmReset }}
+                cancelAction={{ label: 'Cancel', onClick: () => setConfirmResetOpen(false) }}
+            >
+                Clear the override and revert to appsettings values? Next scan will use the file-layer config.
+            </Dialog>
+        </Page>
     );
 };
 
@@ -327,107 +342,50 @@ const parseRecipients = (raw: string): string[] =>
         .map((s) => s.trim())
         .filter((s) => s.length > 0);
 
-const inputStyle: React.CSSProperties = {
-    padding: '6px 10px',
-    border: `1px solid ${COLORS.border}`,
-    borderRadius: 6,
-    fontSize: 14,
-    background: COLORS.bg,
-    color: COLORS.textPrimary,
-    fontFamily: 'inherit',
-};
-
-const textareaStyle: React.CSSProperties = {
-    ...inputStyle,
-    width: '100%',
-    fontFamily: 'inherit',
-    resize: 'vertical',
-    minHeight: 60,
-    boxSizing: 'border-box',
-};
-
-const scheduleMetaStyle: React.CSSProperties = {
-    padding: '8px 0 0',
-    fontSize: 12,
-    color: COLORS.textMuted,
-};
-
-const MasterSwitch = ({ enabled, onChange }: { enabled: boolean; onChange: (v: boolean) => void }) => (
-    <div
-        style={{
-            padding: 14,
-            marginBottom: 20,
-            background: enabled ? '#F0FDF4' : '#FEF2F2',
-            border: `1px solid ${enabled ? COLORS.success : COLORS.error}`,
-            borderRadius: 10,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 16,
-        }}
-    >
-        <Toggle value={enabled} onChange={onChange} />
-        <div style={{ color: enabled ? '#14532D' : '#7F1D1D' }}>
-            <div style={{ fontWeight: 600, fontSize: 15 }}>Sentinel is {enabled ? 'enabled' : 'disabled'}</div>
-            <div style={{ fontSize: 13 }}>
-                {enabled
-                    ? 'Scheduled and manual scans run normally.'
-                    : 'Scheduled scans are skipped. Flip back on to re-activate.'}
-            </div>
-        </div>
-    </div>
+// Toggle settings render as a labelled Kentico Switch with the config key underneath, so an
+// operator can map each control to its appsettings path.
+const Toggle = ({ id, label, hint, value, onChange }: { id: string; label: string; hint: string; value: boolean; onChange: (v: boolean) => void }) => (
+    <Stack spacing={Spacing.XS}>
+        <Switch switchId={id} size={SwitchSize.M} label={label} value={value} onChange={onChange} />
+        <Muted><Code>{hint}</Code></Muted>
+    </Stack>
 );
 
-const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-    <section
-        style={{
-            background: COLORS.bg,
-            border: `1px solid ${COLORS.border}`,
-            borderRadius: 10,
-            overflow: 'hidden',
-            marginBottom: 16,
-        }}
-    >
-        <header style={{ padding: '10px 20px', background: COLORS.bgMuted, borderBottom: `1px solid ${COLORS.border}` }}>
-            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: COLORS.textPrimary }}>{title}</h2>
-        </header>
-        <div style={{ padding: '8px 20px 16px' }}>{children}</div>
-    </section>
-);
-
-const Row = ({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) => (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 16, padding: '10px 0', borderBottom: `1px dashed ${COLORS.border}` }}>
-        <div>
-            <div style={{ fontWeight: 600, color: COLORS.textPrimary }}>{label}</div>
-            {hint && <div style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 2 }}>{hint}</div>}
-        </div>
-        <div>{children}</div>
-    </div>
-);
-
-const Toggle = ({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) => (
-    <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-        <input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} />
-        <span style={{ color: COLORS.textMuted, fontSize: 13 }}>{value ? 'On' : 'Off'}</span>
-    </label>
-);
-
-const NumberField = ({ value, onChange, min, max }: { value: number; onChange: (v: number) => void; min: number; max: number }) => (
-    <input
+const NumberField = ({
+    id,
+    label,
+    hint,
+    value,
+    onChange,
+    min,
+    max,
+}: {
+    id: string;
+    label: string;
+    hint: string;
+    value: number;
+    onChange: (v: number) => void;
+    min: number;
+    max: number;
+}) => (
+    <Input
+        id={id}
         type="number"
+        label={label}
+        explanationText={hint}
         value={value}
         min={min}
         max={max}
         onChange={(e) => onChange(Number(e.target.value))}
-        style={{ ...inputStyle, width: 140 }}
     />
 );
 
-const SeveritySelect = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
-    <select value={value} onChange={(e) => onChange(e.target.value)} style={{ ...inputStyle, width: 180 }}>
+const SeveritySelect = ({ id, label, hint, value, onChange }: { id: string; label: string; hint: string; value: string; onChange: (v: string) => void }) => (
+    <Select id={id} label={label} explanationText={hint} value={value} onChange={(v) => { if (v) onChange(v); }}>
         {SEVERITY_OPTIONS.map((s) => (
-            <option key={s} value={s}>{s}</option>
+            <MenuItem key={s} value={s} primaryLabel={s} />
         ))}
-    </select>
+    </Select>
 );
 
 const SchedulePresetSelect = ({
@@ -439,29 +397,29 @@ const SchedulePresetSelect = ({
     onChange: (v: string) => void;
     presets: ReadonlyArray<SchedulePresetDto>;
 }) => {
-    // Three shapes this select has to handle without ambiguity between "what the <select>
+    // Three shapes this select has to handle without ambiguity between "what the select
     // shows" and "what's in state":
     //   1. Value matches a preset → render the preset list, that option selected
     //   2. Value is a custom DB cadence (hand-tuned in Scheduled Tasks) → pin a "Custom: X"
     //      option so Save preserves it rather than clobbering the user's hand-tune
-    //   3. Value is empty (no task row yet) → pin a "Keep current / pick a cadence" sentinel
-    //      option with value="" so the <select> visually matches state. Server-side this means
-    //      "don't change the cadence" — and since there's no row yet, Save will create one
-    //      using the daily default (see TryApplySchedulePreset).
-    const isEmpty = !value;
+    //   3. Value is empty (no task row yet) → show a "Keep current / pick a cadence"
+    //      placeholder. Server-side empty means "don't change the cadence" — and since there's
+    //      no row yet, Save will create one using the daily default (see TryApplySchedulePreset).
     const isCustom = !!value && !presets.some((p) => p.intervalRaw === value);
     return (
-        <select value={value} onChange={(e) => onChange(e.target.value)} style={{ ...inputStyle, width: 260 }}>
-            {isEmpty && (
-                <option value="">Keep current / pick a cadence…</option>
-            )}
-            {isCustom && (
-                <option value={value}>Custom: {value}</option>
-            )}
+        <Select
+            id="sentinel-schedule-cadence"
+            label="Cadence"
+            explanationText="Kentico scheduled task interval"
+            placeholder="Keep current / pick a cadence…"
+            value={value}
+            onChange={(v) => onChange(v ?? '')}
+        >
+            {isCustom && <MenuItem value={value} primaryLabel={`Custom: ${value}`} />}
             {presets.map((p) => (
-                <option key={p.intervalRaw} value={p.intervalRaw}>{p.label}</option>
+                <MenuItem key={p.intervalRaw} value={p.intervalRaw} primaryLabel={p.label} />
             ))}
-        </select>
+        </Select>
     );
 };
 
@@ -481,30 +439,27 @@ const ExcludedChecksList = ({
         return acc;
     }, {});
     return (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 16 }}>
+        <Row spacing={Spacing.L}>
             {Object.entries(byCategory).map(([cat, rules]) => (
-                <div key={cat}>
-                    <div style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.4, color: COLORS.textMuted, marginBottom: 6 }}>
-                        {cat}
-                    </div>
-                    {rules.map((r) => (
-                        <label key={r.ruleId} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', cursor: 'pointer' }}>
-                            <input
-                                type="checkbox"
+                <Column key={cat} cols={Cols.Col12} colsMd={Cols.Col6}>
+                    <Stack spacing={Spacing.S}>
+                        <SubheaderDivider text={cat} />
+                        {rules.map((r) => (
+                            <Checkbox
+                                key={r.ruleId}
+                                label={`${r.ruleId} — ${r.title}`}
                                 checked={excluded.includes(r.ruleId)}
                                 onChange={() => onToggle(r.ruleId)}
                             />
-                            <code style={{ fontSize: 12, color: COLORS.textPrimary, fontWeight: 700 }}>{r.ruleId}</code>
-                            <span style={{ fontSize: 13, color: COLORS.textPrimary }}>{r.title}</span>
-                        </label>
-                    ))}
-                </div>
+                        ))}
+                    </Stack>
+                </Column>
             ))}
-        </div>
+        </Row>
     );
 };
 
-const ReadOnlyFooter = ({
+const ReadOnlySettings = ({
     runtimeConnectionString,
     contactEndpoint,
     contactIncludeContextByDefault,
@@ -513,34 +468,30 @@ const ReadOnlyFooter = ({
     contactEndpoint: string;
     contactIncludeContextByDefault: boolean;
 }) => (
-    <div
-        style={{
-            marginTop: 32,
-            padding: 16,
-            background: COLORS.bgMuted,
-            borderRadius: 8,
-            fontSize: 13,
-            color: COLORS.textMuted,
-            lineHeight: 1.6,
-        }}
+    <Card
+        headline="Locked settings (config-file only)"
+        footer={
+            <Muted>
+                Edit these in <Code>appsettings.json</Code> → key path <Code>Sentinel:RuntimeChecks:ConnectionString</Code> /{' '}
+                <Code>Sentinel:Contact:Endpoint</Code>.
+            </Muted>
+        }
     >
-        <div style={{ fontWeight: 600, color: COLORS.textPrimary, marginBottom: 6 }}>
-            Locked settings (config-file only)
-        </div>
-        <ul style={{ margin: '0 0 0 18px', padding: 0 }}>
-            <li>
-                <strong>Runtime connection string</strong> — <code>{runtimeConnectionString}</code>. Editing this
-                from the admin UI would be a privilege-escalation vector.
-            </li>
-            <li>
-                <strong>Contact endpoint</strong> — <code>{contactEndpoint}</code>, include context by default:{' '}
-                <code>{contactIncludeContextByDefault ? 'yes' : 'no'}</code>. Changing mid-flight breaks outstanding
-                quote submissions.
-            </li>
-        </ul>
-        <div style={{ marginTop: 10, fontSize: 12 }}>
-            Edit these in <code>appsettings.json</code> → key path <code>Sentinel:RuntimeChecks:ConnectionString</code> /{' '}
-            <code>Sentinel:Contact:Endpoint</code>.
-        </div>
-    </div>
+        <Stack spacing={Spacing.L}>
+            <TextWithLabel label="Runtime connection string">
+                <Stack spacing={Spacing.XS}>
+                    <Code>{runtimeConnectionString}</Code>
+                    <Muted>Editing this from the admin UI would be a privilege-escalation vector.</Muted>
+                </Stack>
+            </TextWithLabel>
+            <TextWithLabel label="Contact endpoint">
+                <Stack spacing={Spacing.XS}>
+                    <span>
+                        <Code>{contactEndpoint}</Code>, include context by default: <Code>{contactIncludeContextByDefault ? 'yes' : 'no'}</Code>
+                    </span>
+                    <Muted>Changing mid-flight breaks outstanding quote submissions.</Muted>
+                </Stack>
+            </TextWithLabel>
+        </Stack>
+    </Card>
 );

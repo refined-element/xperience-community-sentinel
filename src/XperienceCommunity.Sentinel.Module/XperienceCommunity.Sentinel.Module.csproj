@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
@@ -10,10 +10,10 @@
     <AssemblyName>XperienceCommunity.Sentinel.Module</AssemblyName>
 
     <PackageId>XperienceCommunity.Sentinel.Module</PackageId>
-    <Version>0.4.5-alpha</Version>
+    <Version>0.5.0-alpha</Version>
     <Authors>Refined Element</Authors>
     <Company>Refined Element</Company>
-    <Description>XbyK runtime module for Sentinel for Xperience by Kentico. Installs into your XbyK 31.x site and runs the Sentinel check suite on a configurable schedule. Writes findings to CMS_EventLog, persists scan history in custom Kentico-managed tables, sends HTML email digests via the built-in email service, and exposes a "Contact Refined Element" channel for fixed-price remediation quotes. Complements the CLI (XperienceCommunity.Sentinel) for devs who want on-demand scans. Community project — not affiliated with or maintained by Kentico.</Description>
+    <Description>XbyK runtime module for Sentinel for Xperience by Kentico. Installs into your XbyK 32.x site (use 0.4.x for 31.x) and runs the Sentinel check suite on a configurable schedule. Writes findings to CMS_EventLog, persists scan history in custom Kentico-managed tables, sends HTML email digests via the built-in email service, and exposes a "Contact Refined Element" channel for fixed-price remediation quotes. Complements the CLI (XperienceCommunity.Sentinel) for devs who want on-demand scans. Community project — not affiliated with or maintained by Kentico.</Description>
     <PackageTags>xperience-by-kentico;xbyk;kentico;monitoring;health-check;scheduled-task</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/refined-element/xperience-community-sentinel</PackageProjectUrl>
@@ -32,12 +32,14 @@
 
   <ItemGroup>
     <!--
-      Pin to XbyK 31.x refreshes. 32.x could break the Info/InfoProvider surface per the Kentico
-      changelog pattern; loosen when 32 ships and the API surface is confirmed stable.
+      Pin to XbyK 32.x refreshes. Kentico 32.0.0 requires libraries to be rebuilt against it (a
+      31-built assembly can fail at run time even when it compiles), so each Kentico major gets its
+      own Sentinel line: 0.4.x = 31.x / net9.0, 0.5.x = 32.x / net10.0. Re-verify before widening
+      to 33.
     -->
-    <PackageReference Include="Kentico.Xperience.Core" Version="[31.0.0,32.0.0)" />
-    <PackageReference Include="Kentico.Xperience.WebApp" Version="[31.0.0,32.0.0)" />
-    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.6" />
+    <PackageReference Include="Kentico.Xperience.Core" Version="[32.0.0,33.0.0)" />
+    <PackageReference Include="Kentico.Xperience.WebApp" Version="[32.0.0,33.0.0)" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.15" />
   </ItemGroup>
 
 </Project>

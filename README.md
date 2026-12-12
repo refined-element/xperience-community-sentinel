@@ -15,7 +15,8 @@ Built by [Refined Element](https://refinedelement.com) — Kentico Community Lea
 
 | Version | Supported | Notes |
 |---------|-----------|-------|
-| **Xperience by Kentico 31.x** | ✅ Full support | The embedded NuGet targets 31.x explicitly. CLI also supports 29+. |
+| **Xperience by Kentico 32.x** | ✅ Full support | Sentinel 0.5.x and later. The embedded NuGet packages are built against 32.0.0 and target .NET 10 (`[32.0.0,33.0.0)`). |
+| **Xperience by Kentico 31.x** | ✅ Sentinel 0.4.x | Stay on the 0.4.x packages (built against 31.x, .NET 9). 0.5.x does not install on 31.x — Kentico requires libraries to be rebuilt against 32.0.0, so one package cannot serve both. CLI also supports 29+. |
 | **Xperience by Kentico 29–30** | ✅ CLI only | Use the CLI until we ship a 29/30-compatible embedded build. |
 | Kentico Xperience 13 | ❌ Not supported | KX13 uses the legacy content tree (`CMS_Document` / `CMS_Tree`) and ASP.NET 4.x config patterns. A separate scanner would be needed; we have no plans to build one. |
 | Kentico 12 and earlier | ❌ Not supported | End of mainstream support. |
@@ -29,7 +30,8 @@ Drop one NuGet reference into your XbyK project, wire one line in `Program.cs`, 
 ### 1. Reference the package
 
 ```xml
-<PackageReference Include="XperienceCommunity.Sentinel.Module" Version="0.4.5-alpha" />
+<!-- Xperience by Kentico 32.x: 0.5.x. On 31.x use 0.4.5-alpha. -->
+<PackageReference Include="XperienceCommunity.Sentinel.Module" Version="0.5.0-alpha" />
 ```
 
 ### 2. Register the services
