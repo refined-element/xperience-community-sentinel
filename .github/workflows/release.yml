@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write   # lets the job request a GitHub OIDC token for NuGet trusted publishing
 
 # Opt into Node.js 24 for all pinned JavaScript actions. GitHub's deprecating Node 20 on Sep
 # 16 2026; before then the runner emits a warning on every run against actions still targeting
@@ -56,14 +57,19 @@ jobs:
       - name: Pack CLI tool
         run: dotnet pack src/XperienceCommunity.Sentinel/XperienceCommunity.Sentinel.csproj --configuration Release --no-build -p:Version=${{ steps.ver.outputs.version }} --output ./artifacts
 
+      # Trusted publishing: nuget.org exchanges this job's GitHub OIDC token for an API key
+      # that lives about an hour. There is no long-lived secret to expire or leak. The policy
+      # on nuget.org is bound to this repository and this workflow file name (release.yml).
+      - name: NuGet login (trusted publishing)
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: mrahel
+
       - name: Push to NuGet
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
         run: |
-          if [ -z "$NUGET_API_KEY" ]; then
-            echo "::error::NUGET_API_KEY secret is not set."
-            exit 1
-          fi
           dotnet nuget push "./artifacts/*.nupkg" \
             --source https://api.nuget.org/v3/index.json \
             --api-key "$NUGET_API_KEY" \
