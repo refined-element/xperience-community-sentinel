@@ -20,7 +20,7 @@ Use this package directly when you want to run Sentinel's checks inside your own
 ## Install
 
 ```xml
-<PackageReference Include="XperienceCommunity.Sentinel.Core" Version="0.4.5-alpha" />
+<PackageReference Include="XperienceCommunity.Sentinel.Core" Version="0.5.0-alpha" />
 ```
 
 ## Minimal usage

@@ -103,7 +103,7 @@ The companion package **`XperienceCommunity.Sentinel.Admin`** adds **Configurati
 Install:
 
 ```xml
-<PackageReference Include="XperienceCommunity.Sentinel.Admin" Version="0.4.5-alpha" />
+<PackageReference Include="XperienceCommunity.Sentinel.Admin" Version="0.5.0-alpha" />
 ```
 
 No extra `Program.cs` wiring — the existing `AddSentinel()` call covers DI. The admin pages surface automatically.

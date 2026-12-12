@@ -19,7 +19,7 @@ Pair with **`XperienceCommunity.Sentinel.Admin`** to get the in-admin Dashboard,
 ## Install
 
 ```xml
-<PackageReference Include="XperienceCommunity.Sentinel.Module" Version="0.4.5-alpha" />
+<PackageReference Include="XperienceCommunity.Sentinel.Module" Version="0.5.0-alpha" />
 ```
 
 Targets `.NET 9`, pins `Kentico.Xperience.Core` / `Kentico.Xperience.WebApp` to `[31.0.0, 32.0.0)`.
