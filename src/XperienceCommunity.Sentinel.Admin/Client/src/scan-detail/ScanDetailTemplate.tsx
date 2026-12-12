@@ -1,6 +1,39 @@
 import React, { useMemo, useState } from 'react';
 import { usePageCommand } from '@kentico/xperience-admin-base';
-import { Button, ButtonColor, ButtonSize, ButtonType } from '@kentico/xperience-admin-components';
+import {
+    Box,
+    Button,
+    ButtonColor,
+    ButtonSize,
+    ButtonType,
+    Callout,
+    CalloutPlacementType,
+    CalloutType,
+    Card,
+    Checkbox,
+    Colors,
+    Column,
+    Cols,
+    Divider,
+    DividerOrientation,
+    InfoCard,
+    Inline,
+    Input,
+    LayoutAlignment,
+    MenuItem,
+    NameToggleButtons,
+    NotificationBarInfo,
+    Paper,
+    PaperElevation,
+    Row,
+    Select,
+    Spacing,
+    Stack,
+    StickyHeader,
+    Tag,
+    TextWithLabel,
+} from '@kentico/xperience-admin-components';
+import { Code, EmptyState, Muted, Page, PageHeader, SeverityStatus } from '../shared/ui';
 
 interface ScanOption {
     readonly runId: number;
@@ -88,11 +121,6 @@ interface ExportFindingsResponse {
     readonly mimeType: string;
     readonly fileName: string;
 }
-
-import { THEME_COLORS as COLORS } from '../theme';
-
-const severityColor = (severity: string) =>
-    severity === 'Error' ? COLORS.error : severity === 'Warning' ? COLORS.warning : COLORS.info;
 
 export const ScanDetailTemplate = (initial: ScanDetailClientProperties) => {
     const [detail, setDetail] = useState<ScanDetail>(initial.detail);
@@ -250,62 +278,27 @@ export const ScanDetailTemplate = (initial: ScanDetailClientProperties) => {
 
     if (initial.availableScans.length === 0) {
         return (
-            <div style={{ padding: 48, maxWidth: 640, margin: '64px auto', textAlign: 'center', color: COLORS.textMuted }}>
-                <h2 style={{ margin: '0 0 12px', color: COLORS.textPrimary }}>No scans recorded</h2>
-                <p>Run Sentinel at least once to populate the detail view.</p>
-            </div>
+            <Page maxWidth={720}>
+                <EmptyState headline="No scans recorded">Run Sentinel at least once to populate the detail view.</EmptyState>
+            </Page>
         );
     }
 
+    const countIn = (state: string) => detail.findings.filter((f) => (ackStates[f.fingerprint]?.ackState ?? f.ackState) === state).length;
+
     return (
-        <div style={{ padding: '24px 32px', maxWidth: 1200, margin: '0 auto' }}>
-            <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
-                <div>
-                    <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, color: COLORS.textPrimary }}>
-                        Scan detail
-                    </h1>
-                    {detail.run && (
-                        <p style={{ margin: '4px 0 0', color: COLORS.textMuted, fontSize: 14 }}>
-                            #{detail.run.runId} · {new Date(detail.run.startedAt).toLocaleString()} · {detail.run.trigger} · {detail.run.durationSeconds.toFixed(1)}s
-                        </p>
-                    )}
-                </div>
-                <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-                    <div style={{ position: 'relative' }}>
-                        <label htmlFor="sentinel-scan-search" style={{ position: 'absolute', left: -9999 }}>
-                            Search findings
-                        </label>
-                        <input
-                            id="sentinel-scan-search"
-                            type="search"
-                            placeholder="Search rule / category / message…"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            style={{ padding: '6px 10px', border: `1px solid ${COLORS.border}`, borderRadius: 6, fontSize: 14, minWidth: 240 }}
-                        />
-                    </div>
-                    <div>
-                        <label htmlFor="sentinel-scan-picker" style={{ fontSize: 14, color: COLORS.textMuted, marginRight: 8 }}>
-                            Scan:
-                        </label>
-                        <select
-                            id="sentinel-scan-picker"
-                            value={selectedRunId ?? ''}
-                            onChange={(e) => onScanChange(Number(e.target.value))}
-                            disabled={isLoading}
-                            style={{ padding: '6px 10px', border: `1px solid ${COLORS.border}`, borderRadius: 6, fontSize: 14 }}
-                        >
-                            {initial.availableScans.map((s) => (
-                                <option key={s.runId} value={s.runId}>
-                                    {s.label}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                    <div style={{ display: 'flex', gap: 6 }}>
+        <Page maxWidth={1200}>
+            <PageHeader
+                title="Scan detail"
+                description={detail.run
+                    ? `#${detail.run.runId} · ${new Date(detail.run.startedAt).toLocaleString()} · ${detail.run.trigger} · ${detail.run.durationSeconds.toFixed(1)}s`
+                    : undefined}
+                actions={
+                    <>
                         <Button
                             type={ButtonType.Button}
                             label="Export CSV"
+                            icon="xp-arrow-down"
                             size={ButtonSize.S}
                             color={ButtonColor.Secondary}
                             disabled={selectedRunId == null}
@@ -314,42 +307,56 @@ export const ScanDetailTemplate = (initial: ScanDetailClientProperties) => {
                         <Button
                             type={ButtonType.Button}
                             label="Export JSON"
+                            icon="xp-arrow-down"
                             size={ButtonSize.S}
                             color={ButtonColor.Secondary}
                             disabled={selectedRunId == null}
                             onClick={() => onExport('json')}
                         />
-                    </div>
-                </div>
-            </header>
+                    </>
+                }
+            />
 
-            {feedback && (
-                <div
-                    style={{
-                        padding: '8px 14px',
-                        marginBottom: 12,
-                        background: '#F0FDF4',
-                        border: `1px solid ${COLORS.success}`,
-                        borderRadius: 6,
-                        color: '#14532D',
-                        fontSize: 14,
-                    }}
-                >
-                    {feedback}
-                </div>
-            )}
+            <Card>
+                <Row spacing={Spacing.L} alignY={LayoutAlignment.End}>
+                    <Column cols={Cols.Col12} colsMd={Cols.Col6}>
+                        <Select
+                            id="sentinel-scan-picker"
+                            label="Scan"
+                            value={selectedRunId == null ? '' : String(selectedRunId)}
+                            disabled={isLoading}
+                            onChange={(v) => { if (v) onScanChange(Number(v)); }}
+                        >
+                            {initial.availableScans.map((s) => (
+                                <MenuItem key={s.runId} value={String(s.runId)} primaryLabel={s.label} />
+                            ))}
+                        </Select>
+                    </Column>
+                    <Column cols={Cols.Col12} colsMd={Cols.Col6}>
+                        <Input
+                            id="sentinel-scan-search"
+                            label="Search findings"
+                            placeholder="Search rule / category / message…"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                        />
+                    </Column>
+                </Row>
+            </Card>
+
+            {feedback && <NotificationBarInfo onDismiss={() => setFeedback(null)}>{feedback}</NotificationBarInfo>}
 
             {detail.run && <ScanHeader run={detail.run} />}
 
-            <FilterBar
-                filter={filter}
-                onChange={setFilter}
-                counts={{
-                    all: detail.findings.length,
-                    active: detail.findings.filter((f) => (ackStates[f.fingerprint]?.ackState ?? f.ackState) === 'Active').length,
-                    acked: detail.findings.filter((f) => (ackStates[f.fingerprint]?.ackState ?? f.ackState) === 'Acknowledged').length,
-                    snoozed: detail.findings.filter((f) => (ackStates[f.fingerprint]?.ackState ?? f.ackState) === 'Snoozed').length,
-                }}
+            <NameToggleButtons
+                selectedItemId={filter}
+                onChange={(id) => setFilter(id as 'all' | 'active' | 'acked' | 'snoozed')}
+                items={[
+                    { id: 'active', label: `Active (${countIn('Active')})` },
+                    { id: 'acked', label: `Acknowledged (${countIn('Acknowledged')})` },
+                    { id: 'snoozed', label: `Snoozed (${countIn('Snoozed')})` },
+                    { id: 'all', label: `All (${detail.findings.length})` },
+                ]}
             />
 
             <BulkActionBar
@@ -373,10 +380,7 @@ export const ScanDetailTemplate = (initial: ScanDetailClientProperties) => {
             />
 
             {byCategory.length === 0 ? (
-                <div style={{ padding: 48, textAlign: 'center', color: COLORS.textMuted, background: COLORS.bg, border: `1px solid ${COLORS.border}`, borderRadius: 10 }}>
-                    <div style={{ fontSize: 32, marginBottom: 8, opacity: 0.5 }}>✓</div>
-                    No findings match the current filter.
-                </div>
+                <EmptyState headline="Nothing to show">No findings match the current filter.</EmptyState>
             ) : (
                 byCategory.map(([category, items]) => (
                     <CategorySection
@@ -404,9 +408,19 @@ export const ScanDetailTemplate = (initial: ScanDetailClientProperties) => {
                     />
                 ))
             )}
-        </div>
+        </Page>
     );
 };
+
+const SNOOZE_OPTIONS = [1, 7, 30, 90] as const;
+
+const SnoozeSelect = ({ id, value, onChange }: { id: string; value: number; onChange: (days: number) => void }) => (
+    <Select id={id} label="Snooze for" value={String(value)} onChange={(v) => { if (v) onChange(Number(v)); }}>
+        {SNOOZE_OPTIONS.map((d) => (
+            <MenuItem key={d} value={String(d)} primaryLabel={`${d} day${d === 1 ? '' : 's'}`} />
+        ))}
+    </Select>
+);
 
 const BulkActionBar = ({
     selected,
@@ -426,159 +440,115 @@ const BulkActionBar = ({
     const [snoozeDays, setSnoozeDays] = useState(7);
 
     const allVisibleSelected = visibleFingerprints.length > 0 && visibleFingerprints.every((fp) => selected.has(fp));
+    const someVisibleSelected = !allVisibleSelected && visibleFingerprints.some((fp) => selected.has(fp));
     const count = selected.size;
 
+    // Sticky so the bulk actions stay reachable while scrolling a long findings list. Kentico's
+    // StickyHeader + Paper give it the admin's own sticky-bar look.
     return (
-        <div
-            style={{
-                position: 'sticky',
-                top: 0,
-                zIndex: 2,
-                background: count > 0 ? COLORS.lime : COLORS.bg,
-                border: `1px solid ${COLORS.border}`,
-                borderRadius: 10,
-                padding: '10px 16px',
-                marginBottom: 16,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                flexWrap: 'wrap',
-                transition: 'background 120ms ease',
-            }}
-        >
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, color: COLORS.textPrimary, cursor: visibleFingerprints.length > 0 ? 'pointer' : 'default' }}>
-                <input
-                    type="checkbox"
-                    disabled={visibleFingerprints.length === 0}
-                    checked={allVisibleSelected}
-                    onChange={() => onToggleAll(visibleFingerprints)}
-                    aria-label="Select all visible findings"
-                />
-                {count > 0 ? `${count} selected` : 'Select all visible'}
-            </label>
-            {count > 0 && (
-                <>
-                    <input
-                        type="text"
-                        placeholder="Optional note (applied to all)"
-                        value={noteDraft}
-                        onChange={(e) => setNoteDraft(e.target.value)}
-                        style={{ flex: '1 1 240px', minWidth: 200, padding: '6px 10px', border: `1px solid ${COLORS.border}`, borderRadius: 6, fontSize: 14 }}
-                    />
-                    <Button
-                        type={ButtonType.Button}
-                        label="Acknowledge"
-                        size={ButtonSize.S}
-                        color={ButtonColor.Primary}
-                        onClick={() => onBulk('acknowledge', { note: noteDraft.trim() || undefined })}
-                    />
-                    <Button
-                        type={ButtonType.Button}
-                        label={snoozeOpen ? 'Cancel snooze' : 'Snooze…'}
-                        size={ButtonSize.S}
-                        color={ButtonColor.Secondary}
-                        onClick={() => setSnoozeOpen(!snoozeOpen)}
-                    />
-                    <Button
-                        type={ButtonType.Button}
-                        label="Revoke"
-                        size={ButtonSize.S}
-                        color={ButtonColor.Secondary}
-                        onClick={() => onBulk('revoke')}
-                    />
-                    <Button
-                        type={ButtonType.Button}
-                        label="Clear selection"
-                        size={ButtonSize.S}
-                        color={ButtonColor.Secondary}
-                        onClick={() => { onClear(); setNoteDraft(''); setSnoozeOpen(false); }}
-                    />
-                    {snoozeOpen && (
-                        <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexBasis: '100%', paddingTop: 8, borderTop: `1px solid ${COLORS.border}` }}>
-                            <label style={{ fontSize: 12, color: COLORS.textMuted }}>
-                                Snooze for
-                                <select
-                                    value={snoozeDays}
-                                    onChange={(e) => setSnoozeDays(Number(e.target.value))}
-                                    style={{ marginLeft: 6, padding: '4px 8px', border: `1px solid ${COLORS.border}`, borderRadius: 4, fontSize: 12 }}
-                                >
-                                    <option value={1}>1 day</option>
-                                    <option value={7}>7 days</option>
-                                    <option value={30}>30 days</option>
-                                    <option value={90}>90 days</option>
-                                </select>
-                            </label>
-                            <Button
-                                type={ButtonType.Button}
-                                label={`Snooze all ${count} for ${snoozeDays}d`}
-                                size={ButtonSize.S}
-                                color={ButtonColor.Primary}
-                                onClick={() => {
-                                    const until = new Date();
-                                    until.setUTCDate(until.getUTCDate() + snoozeDays);
-                                    onBulk('snooze', { snoozeUntilUtc: until.toISOString(), note: noteDraft.trim() || undefined });
-                                    setSnoozeOpen(false);
-                                }}
+        <StickyHeader>
+            <Paper elevation={count > 0 ? PaperElevation.M : PaperElevation.XS}>
+                <Box spacingX={Spacing.L} spacingY={Spacing.M}>
+                    <Stack spacing={Spacing.M}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: Spacing.M, flexWrap: 'wrap' }}>
+                            <Checkbox
+                                label={count > 0 ? `${count} selected` : 'Select all visible'}
+                                disabled={visibleFingerprints.length === 0}
+                                checked={allVisibleSelected}
+                                indetermined={someVisibleSelected}
+                                onChange={() => onToggleAll(visibleFingerprints)}
                             />
+                            {count > 0 && (
+                                <>
+                                    <div style={{ flex: '1 1 240px', minWidth: 200 }}>
+                                        <Input
+                                            id="sentinel-bulk-note"
+                                            label="Note for all selected (optional)"
+                                            placeholder="Optional note (applied to all)"
+                                            value={noteDraft}
+                                            onChange={(e) => setNoteDraft(e.target.value)}
+                                        />
+                                    </div>
+                                    <Button
+                                        type={ButtonType.Button}
+                                        label="Acknowledge"
+                                        size={ButtonSize.S}
+                                        color={ButtonColor.Primary}
+                                        onClick={() => onBulk('acknowledge', { note: noteDraft.trim() || undefined })}
+                                    />
+                                    <Button
+                                        type={ButtonType.Button}
+                                        label={snoozeOpen ? 'Cancel snooze' : 'Snooze…'}
+                                        size={ButtonSize.S}
+                                        color={ButtonColor.Secondary}
+                                        onClick={() => setSnoozeOpen(!snoozeOpen)}
+                                    />
+                                    <Button
+                                        type={ButtonType.Button}
+                                        label="Revoke"
+                                        size={ButtonSize.S}
+                                        color={ButtonColor.Secondary}
+                                        onClick={() => onBulk('revoke')}
+                                    />
+                                    <Button
+                                        type={ButtonType.Button}
+                                        label="Clear selection"
+                                        size={ButtonSize.S}
+                                        color={ButtonColor.Tertiary}
+                                        onClick={() => { onClear(); setNoteDraft(''); setSnoozeOpen(false); }}
+                                    />
+                                </>
+                            )}
                         </div>
-                    )}
-                </>
-            )}
-        </div>
+                        {count > 0 && snoozeOpen && (
+                            <>
+                                <Divider orientation={DividerOrientation.Horizontal} />
+                                <div style={{ display: 'flex', gap: Spacing.M, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+                                    <div style={{ width: 200 }}>
+                                        <SnoozeSelect id="sentinel-bulk-snooze" value={snoozeDays} onChange={setSnoozeDays} />
+                                    </div>
+                                    <Button
+                                        type={ButtonType.Button}
+                                        label={`Snooze all ${count} for ${snoozeDays}d`}
+                                        size={ButtonSize.S}
+                                        color={ButtonColor.Primary}
+                                        onClick={() => {
+                                            const until = new Date();
+                                            until.setUTCDate(until.getUTCDate() + snoozeDays);
+                                            onBulk('snooze', { snoozeUntilUtc: until.toISOString(), note: noteDraft.trim() || undefined });
+                                            setSnoozeOpen(false);
+                                        }}
+                                    />
+                                </div>
+                            </>
+                        )}
+                    </Stack>
+                </Box>
+            </Paper>
+        </StickyHeader>
     );
 };
 
-const ScanHeader = ({ run }: { run: ScanSummary }) => (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 16 }}>
-        <StatTile label="Total" value={run.totalFindings} color={COLORS.textPrimary} />
-        <StatTile label="Errors" value={run.errorCount} color={run.errorCount > 0 ? COLORS.error : COLORS.info} />
-        <StatTile label="Warnings" value={run.warningCount} color={run.warningCount > 0 ? COLORS.warning : COLORS.info} />
-        <StatTile label="Info" value={run.infoCount} color={COLORS.info} />
-    </div>
-);
-
-const StatTile = ({ label, value, color }: { label: string; value: number; color: string }) => (
-    <div style={{ padding: 14, background: COLORS.bg, border: `1px solid ${COLORS.border}`, borderRadius: 8, borderLeft: `3px solid ${color}` }}>
-        <div style={{ fontSize: 11, color: COLORS.textMuted, textTransform: 'uppercase', letterSpacing: 0.4 }}>{label}</div>
-        <div style={{ fontSize: 24, fontWeight: 700, color, lineHeight: 1, marginTop: 4 }}>{value.toLocaleString()}</div>
-    </div>
-);
-
-const FilterBar = ({
-    filter,
-    onChange,
-    counts,
-}: {
-    filter: 'all' | 'active' | 'acked' | 'snoozed';
-    onChange: (f: 'all' | 'active' | 'acked' | 'snoozed') => void;
-    counts: { all: number; active: number; acked: number; snoozed: number };
-}) => {
-    const tab = (id: 'all' | 'active' | 'acked' | 'snoozed', label: string, count: number) => (
-        <button
-            key={id}
-            type="button"
-            onClick={() => onChange(id)}
-            style={{
-                padding: '6px 14px',
-                border: `1px solid ${COLORS.border}`,
-                borderRadius: 20,
-                background: filter === id ? COLORS.lime : COLORS.bg,
-                color: COLORS.textPrimary,
-                fontSize: 14,
-                fontWeight: filter === id ? 600 : 500,
-                cursor: 'pointer',
-            }}
-        >
-            {label} <span style={{ color: COLORS.textMuted, marginLeft: 4 }}>({count})</span>
-        </button>
-    );
+const ScanHeader = ({ run }: { run: ScanSummary }) => {
+    const tiles = [
+        { caption: 'Total', value: run.totalFindings, tooltip: 'All findings in this scan.' },
+        { caption: 'Errors', value: run.errorCount, tooltip: 'Findings with Error severity.' },
+        { caption: 'Warnings', value: run.warningCount, tooltip: 'Findings with Warning severity.' },
+        { caption: 'Info', value: run.infoCount, tooltip: 'Findings with Info severity.' },
+    ];
     return (
-        <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
-            {tab('active', 'Active', counts.active)}
-            {tab('acked', 'Acknowledged', counts.acked)}
-            {tab('snoozed', 'Snoozed', counts.snoozed)}
-            {tab('all', 'All', counts.all)}
-        </div>
+        <Row spacing={Spacing.L}>
+            {tiles.map((t) => (
+                <Column key={t.caption} cols={Cols.Col12} colsSm={Cols.Col6} colsLg={Cols.Col3}>
+                    <InfoCard
+                        caption={t.caption}
+                        tooltip={t.tooltip}
+                        text={t.value.toLocaleString()}
+                        details={t.caption === 'Total' ? `Scan #${run.runId}` : `${run.totalFindings > 0 ? Math.round((t.value / run.totalFindings) * 100) : 0}% of all findings`}
+                    />
+                </Column>
+            ))}
+        </Row>
     );
 };
 
@@ -604,46 +574,38 @@ const CategorySection = ({
     const someCategorySelected = !allCategorySelected && categoryFingerprints.some((fp) => selected.has(fp));
 
     return (
-        <section
-            style={{
-                background: COLORS.bg,
-                border: `1px solid ${COLORS.border}`,
-                borderRadius: 10,
-                overflow: 'hidden',
-                marginBottom: 16,
-            }}
+        <Card
+            headline={
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: Spacing.M }}>
+                    <Checkbox
+                        aria-label={`Select all findings in ${category}`}
+                        checked={allCategorySelected}
+                        indetermined={someCategorySelected}
+                        onChange={() => onToggleCategory(categoryFingerprints)}
+                    />
+                    {category} ({findings.length})
+                </span>
+            }
         >
-            <header style={{ padding: '12px 20px', background: COLORS.bgMuted, borderBottom: `1px solid ${COLORS.border}`, display: 'flex', alignItems: 'center', gap: 10 }}>
-                <input
-                    type="checkbox"
-                    checked={allCategorySelected}
-                    // indeterminate doesn't round-trip via the checked attribute — set it via ref
-                    // so a partial category selection visually reads as "some, not all".
-                    ref={(el) => { if (el) el.indeterminate = someCategorySelected; }}
-                    onChange={() => onToggleCategory(categoryFingerprints)}
-                    aria-label={`Select all findings in ${category}`}
-                />
-                <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: COLORS.textPrimary, textTransform: 'uppercase', letterSpacing: 0.3 }}>
-                    {category} <span style={{ color: COLORS.textMuted, fontWeight: 500, marginLeft: 8 }}>{findings.length}</span>
-                </h3>
-            </header>
             <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-                {findings.map((f) => {
+                {findings.map((f, i) => {
                     const currentAck = ackStates[f.fingerprint]?.ackState ?? f.ackState;
                     return (
-                        <FindingRow
-                            key={f.findingId}
-                            finding={f}
-                            ackState={currentAck}
-                            snoozeUntil={ackStates[f.fingerprint]?.snoozeUntilUtc ?? f.snoozeUntilUtc}
-                            isSelected={selected.has(f.fingerprint)}
-                            onToggleSelect={() => onToggleSelect(f.fingerprint)}
-                            onMutate={onMutate}
-                        />
+                        <li key={f.findingId}>
+                            {i > 0 && <Divider orientation={DividerOrientation.Horizontal} />}
+                            <FindingRow
+                                finding={f}
+                                ackState={currentAck}
+                                snoozeUntil={ackStates[f.fingerprint]?.snoozeUntilUtc ?? f.snoozeUntilUtc}
+                                isSelected={selected.has(f.fingerprint)}
+                                onToggleSelect={() => onToggleSelect(f.fingerprint)}
+                                onMutate={onMutate}
+                            />
+                        </li>
                     );
                 })}
             </ul>
-        </section>
+        </Card>
     );
 };
 
@@ -663,189 +625,102 @@ const FindingRow = ({
     onMutate: (data: { fingerprint: string; action: string; snoozeUntilUtc?: string; note?: string }) => void;
 }) => {
     const [expanded, setExpanded] = useState(false);
-    const color = severityColor(finding.severity);
 
     return (
-        <li style={{
-            padding: '14px 20px',
-            borderBottom: `1px solid ${COLORS.border}`,
-            background: isSelected ? `${COLORS.lime}33` : 'transparent',
-            transition: 'background 100ms ease',
-        }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'auto auto 1fr auto', gap: 12, alignItems: 'start' }}>
-                <input
-                    type="checkbox"
+        <div style={{ padding: `${Spacing.M} 0`, background: isSelected ? Colors.BackgroundSelected : undefined }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'auto auto 1fr auto', gap: Spacing.M, alignItems: 'start' }}>
+                <Checkbox
+                    aria-label={`Select finding ${finding.ruleId}`}
                     checked={isSelected}
                     onChange={onToggleSelect}
-                    aria-label={`Select finding ${finding.ruleId}`}
-                    style={{ marginTop: 4 }}
                 />
-                <SeverityBadge severity={finding.severity} color={color} />
-                <div>
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-                        <code style={{ color: COLORS.textPrimary, fontWeight: 700 }}>{finding.ruleId}</code>
-                        <span style={{ color: COLORS.textPrimary, fontWeight: 500 }}>{finding.ruleTitle}</span>
-                        <AckBadge state={ackState} until={snoozeUntil} />
-                        <AgeBadge scanCount={finding.scanOccurrences} firstSeenUtc={finding.firstSeenUtc} />
-                    </div>
-                    <div style={{ color: COLORS.textMuted, fontSize: 14, marginTop: 4, lineHeight: 1.5 }}>
-                        {finding.message}
-                    </div>
-                    {finding.location && (
-                        <div style={{ color: COLORS.textMuted, fontSize: 12, marginTop: 4, fontFamily: 'monospace' }}>
-                            → {finding.location}
+                <SeverityStatus severity={finding.severity} />
+                <Stack spacing={Spacing.XS}>
+                    <Inline spacingX={Spacing.S}>
+                        <strong><Code>{finding.ruleId}</Code></strong>
+                        <span>{finding.ruleTitle}</span>
+                        <AckTag state={ackState} until={snoozeUntil} />
+                        <AgeTag scanCount={finding.scanOccurrences} firstSeenUtc={finding.firstSeenUtc} />
+                    </Inline>
+                    <Muted>{finding.message}</Muted>
+                    {finding.location && <Muted><Code>{finding.location}</Code></Muted>}
+                    {(finding.remediation || finding.remediationTitle) && (
+                        <div>
+                            <Button
+                                type={ButtonType.Button}
+                                label={`${expanded ? 'Hide' : 'Show'} remediation`}
+                                trailingIcon={expanded ? 'xp-chevron-down' : 'xp-chevron-right'}
+                                size={ButtonSize.XS}
+                                color={ButtonColor.Tertiary}
+                                onClick={() => setExpanded(!expanded)}
+                            />
                         </div>
                     )}
-                    {(finding.remediation || finding.remediationTitle) && (
-                        <button
-                            type="button"
-                            onClick={() => setExpanded(!expanded)}
-                            style={{
-                                marginTop: 8,
-                                padding: '4px 10px',
-                                border: `1px solid ${COLORS.border}`,
-                                borderRadius: 4,
-                                background: 'transparent',
-                                color: COLORS.limeText,
-                                fontSize: 12,
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                            }}
-                        >
-                            {expanded ? 'Hide' : 'Show'} remediation
-                        </button>
-                    )}
-                </div>
-                <AckActions fingerprint={finding.fingerprint} ackState={ackState} onMutate={onMutate} />
+                </Stack>
+                <AckActions fingerprint={finding.fingerprint} ruleId={finding.ruleId} ackState={ackState} onMutate={onMutate} />
             </div>
             {expanded && (
-                <div
-                    style={{
-                        marginTop: 12,
-                        padding: 14,
-                        background: COLORS.bgMuted,
-                        borderRadius: 6,
-                        fontSize: 14,
-                        color: COLORS.textPrimary,
-                        lineHeight: 1.6,
-                    }}
-                >
-                    {finding.remediationTitle && (
-                        <div style={{ fontWeight: 600, marginBottom: 4 }}>{finding.remediationTitle}</div>
-                    )}
-                    {finding.remediationSummary && <div style={{ marginBottom: 8, color: COLORS.textMuted }}>{finding.remediationSummary}</div>}
-                    {finding.remediationSteps && (
-                        <div>
-                            <strong style={{ fontSize: 12, color: COLORS.textMuted, textTransform: 'uppercase', letterSpacing: 0.3 }}>Steps</strong>
-                            <div style={{ marginTop: 4 }}>{finding.remediationSteps}</div>
-                        </div>
-                    )}
-                    {finding.remediation && (
-                        <div style={{ marginTop: 8, paddingTop: 8, borderTop: `1px solid ${COLORS.border}` }}>
-                            <strong style={{ fontSize: 12, color: COLORS.textMuted, textTransform: 'uppercase', letterSpacing: 0.3 }}>From scan</strong>
-                            <div style={{ marginTop: 4 }}>{finding.remediation}</div>
-                        </div>
-                    )}
+                <div style={{ marginTop: Spacing.M }}>
+                    <Callout type={CalloutType.QuickTip} placement={CalloutPlacementType.OnPaper} headline={finding.remediationTitle ?? undefined} subheadline="Remediation" maxWidth="100%">
+                        <Stack spacing={Spacing.S}>
+                            {finding.remediationSummary && <div>{finding.remediationSummary}</div>}
+                            {finding.remediationSteps && <TextWithLabel label="Steps" value={finding.remediationSteps} />}
+                            {finding.remediation && <TextWithLabel label="From scan" value={finding.remediation} />}
+                        </Stack>
+                    </Callout>
                 </div>
             )}
-        </li>
+        </div>
     );
 };
 
-const SeverityBadge = ({ severity, color }: { severity: string; color: string }) => (
-    <span
-        style={{
-            display: 'inline-block',
-            padding: '2px 8px',
-            fontSize: 11,
-            fontWeight: 700,
-            color: '#FFF',
-            background: color,
-            borderRadius: 4,
-            textTransform: 'uppercase',
-            letterSpacing: 0.3,
-            minWidth: 60,
-            textAlign: 'center',
-        }}
-    >
-        {severity}
-    </span>
-);
-
-const AckBadge = ({ state, until }: { state: string; until: string | null }) => {
+// Kentico Tag chips for triage state. Text carries the meaning ("Acknowledged", "Snoozed until …",
+// "New", "3× · 2w old"); tag colours are the admin's own tag palette.
+const AckTag = ({ state, until }: { state: string; until: string | null }) => {
     if (state === 'Active') return null;
     const isSnooze = state === 'Snoozed';
     return (
-        <span
-            style={{
-                fontSize: 11,
-                padding: '2px 8px',
-                borderRadius: 10,
-                background: isSnooze ? '#FEF3C7' : '#E0E7FF',
-                color: isSnooze ? '#78350F' : '#3730A3',
-                fontWeight: 600,
-            }}
-        >
-            {isSnooze && until ? `Snoozed until ${new Date(until).toLocaleDateString()}` : 'Acknowledged'}
-        </span>
+        <Tag
+            label={isSnooze && until ? `Snoozed until ${new Date(until).toLocaleDateString()}` : isSnooze ? 'Snoozed' : 'Acknowledged'}
+            background={{ color: isSnooze ? Colors.BackgroundTagYellow : Colors.BackgroundTagSkyBlue }}
+            readOnly
+        />
     );
 };
 
 // "New" vs "seen in N scans, first X ago" triage chip. Operator values: NEW = fresh regression,
-// worth investigating; long-running = known/accepted debt, ack candidate. Findings that only
-// appear in the current scan (or have no first-seen history) render the green NEW chip —
-// helpful in both a first-time install AND on a subsequent scan where something actually is new.
-const AgeBadge = ({ scanCount, firstSeenUtc }: { scanCount: number; firstSeenUtc: string | null }) => {
+// worth investigating; long-running = known/accepted debt, ack candidate.
+const AgeTag = ({ scanCount, firstSeenUtc }: { scanCount: number; firstSeenUtc: string | null }) => {
     if (scanCount <= 1 || !firstSeenUtc) {
-        return (
-            <span
-                style={{
-                    fontSize: 11,
-                    padding: '2px 8px',
-                    borderRadius: 10,
-                    background: '#DCFCE7',
-                    color: '#15803D',
-                    fontWeight: 600,
-                }}
-                title="First appeared in this scan"
-            >
-                NEW
-            </span>
-        );
+        return <Tag label="New" tooltipText="First appeared in this scan" background={{ color: Colors.BackgroundTagNeonGreen }} readOnly />;
     }
     const firstSeen = new Date(firstSeenUtc);
     const days = Math.max(1, Math.round((Date.now() - firstSeen.getTime()) / (1000 * 60 * 60 * 24)));
     const age = days < 7 ? `${days}d` : days < 30 ? `${Math.round(days / 7)}w` : days < 365 ? `${Math.round(days / 30)}mo` : `${Math.round(days / 365)}y`;
     return (
-        <span
-            style={{
-                fontSize: 11,
-                padding: '2px 8px',
-                borderRadius: 10,
-                background: '#F1F5F9',
-                color: '#475569',
-                fontWeight: 600,
-            }}
-            title={`Seen in ${scanCount} scans, first detected ${firstSeen.toLocaleDateString()}`}
-        >
-            {scanCount}× · {age} old
-        </span>
+        <Tag
+            label={`${scanCount}× · ${age} old`}
+            tooltipText={`Seen in ${scanCount} scans, first detected ${firstSeen.toLocaleDateString()}`}
+            background={{ color: Colors.BackgroundTagGrey }}
+            readOnly
+        />
     );
 };
 
 const AckActions = ({
     fingerprint,
+    ruleId,
     ackState,
     onMutate,
 }: {
     fingerprint: string;
+    ruleId: string;
     ackState: string;
     onMutate: (data: { fingerprint: string; action: string; snoozeUntilUtc?: string; note?: string }) => void;
 }) => {
-    // Inline duration dropdown + single "Snooze Xd" button. Picking a different duration from
-    // the dropdown changes both state AND the button label in the same update — when they
-    // click, they submit whatever the dropdown says. No separate "Customize" button (it
-    // confused operators: felt like a mode switch for an ostensibly-default action).
+    // Inline duration select + single "Snooze Xd" button. Picking a different duration changes
+    // both state AND the button label in the same update — when they click, they submit
+    // whatever the select says.
     const [snoozeDays, setSnoozeDays] = useState(7);
     const [note, setNote] = useState('');
 
@@ -874,54 +749,20 @@ const AckActions = ({
     };
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end' }}>
-            <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+        <div style={{ width: 280 }}>
+            <Stack spacing={Spacing.S}>
                 <Button
                     type={ButtonType.Button}
                     label="Acknowledge"
                     size={ButtonSize.S}
                     color={ButtonColor.Secondary}
+                    fillContainer
                     onClick={() => onMutate({ fingerprint, action: 'acknowledge', note: note.trim() || undefined })}
                 />
-                {/*
-                  Snooze group: dropdown + button wrapped in a shared container so the
-                  duration selector visually "belongs" to the Snooze action, not Acknowledge.
-                  Zero gap between dropdown and button + matching heights + subtle bgMuted
-                  background — reads as a paired control. Gap:16 outside the group separates
-                  it from Acknowledge so there's no ambiguity about which button owns the
-                  dropdown.
-                */}
-                <div
-                    style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        background: COLORS.bgMuted,
-                        border: `1px solid ${COLORS.border}`,
-                        borderRadius: 4,
-                        padding: '3px 4px 3px 8px',
-                        gap: 8,
-                    }}
-                    aria-label="Snooze action group"
-                >
-                    <select
-                        value={snoozeDays}
-                        onChange={(e) => setSnoozeDays(Number(e.target.value))}
-                        aria-label="Snooze duration"
-                        style={{
-                            padding: '3px 6px',
-                            border: `1px solid ${COLORS.border}`,
-                            background: COLORS.bg,
-                            color: COLORS.textPrimary,
-                            fontSize: 13,
-                            borderRadius: 3,
-                            outline: 'none',
-                        }}
-                    >
-                        <option value={1}>1 day</option>
-                        <option value={7}>7 days</option>
-                        <option value={30}>30 days</option>
-                        <option value={90}>90 days</option>
-                    </select>
+                <div style={{ display: 'flex', gap: Spacing.S, alignItems: 'flex-end' }}>
+                    <div style={{ flex: 1 }}>
+                        <SnoozeSelect id={`sentinel-snooze-${fingerprint}`} value={snoozeDays} onChange={setSnoozeDays} />
+                    </div>
                     <Button
                         type={ButtonType.Button}
                         label={`Snooze ${snoozeDays}d`}
@@ -930,23 +771,14 @@ const AckActions = ({
                         onClick={submitSnooze}
                     />
                 </div>
-            </div>
-            <input
-                type="text"
-                placeholder="Optional note (applied to this action)"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                style={{
-                    padding: '4px 8px',
-                    border: `1px solid ${COLORS.border}`,
-                    borderRadius: 4,
-                    fontSize: 12,
-                    minWidth: 240,
-                    background: COLORS.bg,
-                    color: COLORS.textPrimary,
-                }}
-            />
+                <Input
+                    id={`sentinel-note-${fingerprint}`}
+                    label="Note (optional)"
+                    placeholder="Optional note (applied to this action)"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                />
+            </Stack>
         </div>
     );
 };
-

@@ -1,6 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import { usePageCommand } from '@kentico/xperience-admin-base';
-import { Button, ButtonColor, ButtonSize, ButtonType } from '@kentico/xperience-admin-components';
+import {
+    Button,
+    ButtonColor,
+    ButtonSize,
+    ButtonType,
+    Card,
+    Column,
+    Cols,
+    Divider,
+    DividerOrientation,
+    Icon,
+    Inline,
+    MenuItem,
+    NotificationBarAlert,
+    Row,
+    Select,
+    SimpleStatusSize,
+    Spacing,
+    Stack,
+} from '@kentico/xperience-admin-components';
+import { Code, EmptyState, Muted, Page, PageHeader, SeverityStatus } from '../shared/ui';
 
 interface ScanOption {
     readonly runId: number;
@@ -31,8 +51,6 @@ interface DiffClientProperties {
     readonly defaultAfterRunId: number;
 }
 
-import { THEME_COLORS as COLORS } from '../theme';
-
 export const DiffTemplate = (initial: DiffClientProperties) => {
     const [beforeId, setBeforeId] = useState<number>(initial.defaultBeforeRunId);
     const [afterId, setAfterId] = useState<number>(initial.defaultAfterRunId);
@@ -61,223 +79,133 @@ export const DiffTemplate = (initial: DiffClientProperties) => {
 
     if (initial.availableScans.length < 2) {
         return (
-            <div style={{ padding: 48, maxWidth: 640, margin: '64px auto', textAlign: 'center', color: COLORS.textMuted }}>
-                <h2 style={{ margin: '0 0 12px', color: COLORS.textPrimary }}>Need at least two scans to compare</h2>
-                <p>Run a second Sentinel scan — then come back here to diff.</p>
-            </div>
+            <Page maxWidth={720}>
+                <EmptyState headline="Need at least two scans to compare">
+                    Run a second Sentinel scan — then come back here to diff.
+                </EmptyState>
+            </Page>
         );
     }
 
+    const scanOptions = initial.availableScans.map((s) => (
+        <MenuItem key={s.runId} value={String(s.runId)} primaryLabel={s.label} />
+    ));
+
     return (
-        <div style={{ padding: '24px 32px', maxWidth: 1200, margin: '0 auto' }}>
-            <header style={{ marginBottom: 16 }}>
-                <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, color: COLORS.textPrimary }}>
-                    Compare scans
-                </h1>
-                <p style={{ margin: '6px 0 0', color: COLORS.textMuted, fontSize: 14, lineHeight: 1.6 }}>
-                    Pick two scan runs to compare. Findings are matched by fingerprint, so a finding with a minor
-                    wording drift between scans (a digit changed, a location renamed) still lines up — a "Resolved"
-                    finding really is resolved.
-                </p>
-            </header>
+        <Page maxWidth={1200}>
+            <PageHeader
+                title="Compare scans"
+                description='Pick two scan runs to compare. Findings are matched by fingerprint, so a finding with a minor wording drift between scans (a digit changed, a location renamed) still lines up — a "Resolved" finding really is resolved.'
+            />
 
-            <div
-                style={{
-                    padding: 16,
-                    background: COLORS.bg,
-                    border: `1px solid ${COLORS.border}`,
-                    borderRadius: 10,
-                    display: 'grid',
-                    gridTemplateColumns: '1fr auto 1fr auto',
-                    alignItems: 'end',
-                    gap: 16,
-                    marginBottom: 20,
-                }}
-            >
-                <div>
-                    <label htmlFor="sentinel-diff-before" style={{ display: 'block', fontSize: 14, color: COLORS.textMuted, marginBottom: 6 }}>
-                        Before
-                    </label>
-                    <select
+            <Card>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr auto', alignItems: 'end', gap: Spacing.L }}>
+                    <Select
                         id="sentinel-diff-before"
-                        value={beforeId}
-                        onChange={(e) => setBeforeId(Number(e.target.value))}
-                        style={{ width: '100%', padding: '8px 10px', border: `1px solid ${COLORS.border}`, borderRadius: 6, fontSize: 14 }}
+                        label="Before"
+                        value={String(beforeId)}
+                        onChange={(v) => { if (v) setBeforeId(Number(v)); }}
                     >
-                        {initial.availableScans.map((s) => (
-                            <option key={s.runId} value={s.runId}>
-                                {s.label}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-                <div style={{ color: COLORS.textMuted, fontSize: 20, paddingBottom: 6 }}>→</div>
-                <div>
-                    <label htmlFor="sentinel-diff-after" style={{ display: 'block', fontSize: 14, color: COLORS.textMuted, marginBottom: 6 }}>
-                        After
-                    </label>
-                    <select
+                        {scanOptions}
+                    </Select>
+                    <div aria-hidden="true" style={{ paddingBottom: Spacing.S }}>
+                        <Icon name="xp-arrow-right" />
+                    </div>
+                    <Select
                         id="sentinel-diff-after"
-                        value={afterId}
-                        onChange={(e) => setAfterId(Number(e.target.value))}
-                        style={{ width: '100%', padding: '8px 10px', border: `1px solid ${COLORS.border}`, borderRadius: 6, fontSize: 14 }}
+                        label="After"
+                        value={String(afterId)}
+                        onChange={(v) => { if (v) setAfterId(Number(v)); }}
                     >
-                        {initial.availableScans.map((s) => (
-                            <option key={s.runId} value={s.runId}>
-                                {s.label}
-                            </option>
-                        ))}
-                    </select>
+                        {scanOptions}
+                    </Select>
+                    <Button
+                        type={ButtonType.Button}
+                        label={isPending ? 'Comparing…' : 'Compare'}
+                        onClick={() => execute({ beforeRunId: beforeId, afterRunId: afterId })}
+                        size={ButtonSize.M}
+                        color={ButtonColor.Primary}
+                        disabled={!canCompute}
+                    />
                 </div>
-                <Button
-                    type={ButtonType.Button}
-                    label={isPending ? 'Comparing…' : 'Compare'}
-                    onClick={() => execute({ beforeRunId: beforeId, afterRunId: afterId })}
-                    size={ButtonSize.M}
-                    color={ButtonColor.Primary}
-                    disabled={!canCompute}
-                />
-            </div>
+            </Card>
 
-            {diff?.message && (
-                <div
-                    role="alert"
-                    style={{
-                        padding: '10px 14px',
-                        marginBottom: 16,
-                        background: '#FEF2F2',
-                        border: `1px solid ${COLORS.error}`,
-                        borderRadius: 8,
-                        color: '#7F1D1D',
-                        fontSize: 14,
-                    }}
-                >
-                    {diff.message}
-                </div>
-            )}
+            {diff?.message && <NotificationBarAlert>{diff.message}</NotificationBarAlert>}
 
             {diff && !diff.message && (
                 <>
                     <SummaryRow diff={diff} />
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginTop: 16 }}>
-                        <DiffColumn title="Introduced" tone={COLORS.introduced} icon="+" findings={diff.introduced} emptyText="No new findings 🎉" />
-                        <DiffColumn title="Resolved" tone={COLORS.resolved} icon="✓" findings={diff.resolved} emptyText="No findings resolved" />
-                        <DiffColumn title="Still open" tone={COLORS.textMuted} icon="=" findings={diff.stillOpen} emptyText="No carry-over findings" />
-                    </div>
+                    <Row spacing={Spacing.L}>
+                        <Column cols={Cols.Col12} colsLg={Cols.Col4}>
+                            <DiffColumn title="Introduced" icon="xp-plus-circle" findings={diff.introduced} emptyText="No new findings" />
+                        </Column>
+                        <Column cols={Cols.Col12} colsLg={Cols.Col4}>
+                            <DiffColumn title="Resolved" icon="xp-check-circle" findings={diff.resolved} emptyText="No findings resolved" />
+                        </Column>
+                        <Column cols={Cols.Col12} colsLg={Cols.Col4}>
+                            <DiffColumn title="Still open" icon="xp-minus-circle" findings={diff.stillOpen} emptyText="No carry-over findings" />
+                        </Column>
+                    </Row>
                 </>
             )}
-        </div>
+        </Page>
     );
 };
 
 const SummaryRow = ({ diff }: { diff: DiffResponse }) => {
     const delta = diff.introduced.length - diff.resolved.length;
-    const tone = delta === 0 ? COLORS.textMuted : delta > 0 ? COLORS.introduced : COLORS.resolved;
     const label = delta === 0 ? 'No net change' : delta > 0 ? `+${delta} net new` : `${Math.abs(delta)} net resolved`;
     return (
-        <div
-            style={{
-                padding: 14,
-                background: COLORS.bg,
-                border: `1px solid ${COLORS.border}`,
-                borderRadius: 10,
-                display: 'flex',
-                gap: 24,
-                alignItems: 'center',
-            }}
-        >
-            <div style={{ fontSize: 24, fontWeight: 700, color: tone }}>{label}</div>
-            <div style={{ display: 'flex', gap: 16, fontSize: 14, color: COLORS.textMuted }}>
-                <span>
-                    <strong style={{ color: COLORS.introduced }}>{diff.introduced.length}</strong> introduced
-                </span>
-                <span>
-                    <strong style={{ color: COLORS.resolved }}>{diff.resolved.length}</strong> resolved
-                </span>
-                <span>
-                    <strong style={{ color: COLORS.textPrimary }}>{diff.stillOpen.length}</strong> still open
-                </span>
-            </div>
-        </div>
+        <Card headline={label}>
+            <Inline spacingX={Spacing.L}>
+                <span><strong>{diff.introduced.length}</strong> introduced</span>
+                <span><strong>{diff.resolved.length}</strong> resolved</span>
+                <span><strong>{diff.stillOpen.length}</strong> still open</span>
+            </Inline>
+        </Card>
     );
 };
 
 const DiffColumn = ({
     title,
-    tone,
     icon,
     findings,
     emptyText,
 }: {
     title: string;
-    tone: string;
-    icon: string;
+    icon: 'xp-plus-circle' | 'xp-check-circle' | 'xp-minus-circle';
     findings: ReadonlyArray<DiffFinding>;
     emptyText: string;
 }) => (
-    <section
-        style={{
-            background: COLORS.bg,
-            border: `1px solid ${COLORS.border}`,
-            borderRadius: 10,
-            overflow: 'hidden',
-        }}
+    <Card
+        fullHeight
+        headline={
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: Spacing.S }}>
+                <Icon name={icon} />
+                {title} ({findings.length})
+            </span>
+        }
     >
-        <header
-            style={{
-                padding: '10px 14px',
-                background: COLORS.bgMuted,
-                borderBottom: `1px solid ${COLORS.border}`,
-                borderLeft: `3px solid ${tone}`,
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-            }}
-        >
-            <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: tone, textTransform: 'uppercase', letterSpacing: 0.3 }}>
-                <span style={{ marginRight: 6 }}>{icon}</span>{title}
-            </h3>
-            <span style={{ fontSize: 12, color: COLORS.textMuted }}>{findings.length}</span>
-        </header>
         {findings.length === 0 ? (
-            <div style={{ padding: 18, fontSize: 14, color: COLORS.textMuted, textAlign: 'center' }}>{emptyText}</div>
+            <Muted>{emptyText}</Muted>
         ) : (
             <ul style={{ listStyle: 'none', margin: 0, padding: 0, maxHeight: 500, overflowY: 'auto' }}>
-                {findings.map((f) => (
-                    <li key={f.fingerprint} style={{ padding: '10px 14px', borderBottom: `1px solid ${COLORS.border}`, fontSize: 14 }}>
-                        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 2 }}>
-                            <SeverityChip severity={f.severity} />
-                            <code style={{ color: COLORS.textPrimary, fontWeight: 700, fontSize: 12 }}>{f.ruleId}</code>
+                {findings.map((f, i) => (
+                    <li key={f.fingerprint}>
+                        {i > 0 && <Divider orientation={DividerOrientation.Horizontal} />}
+                        <div style={{ padding: `${Spacing.S} 0` }}>
+                            <Stack spacing={Spacing.XS}>
+                                <Inline spacingX={Spacing.S}>
+                                    <SeverityStatus severity={f.severity} size={SimpleStatusSize.XS} />
+                                    <strong><Code>{f.ruleId}</Code></strong>
+                                </Inline>
+                                <Muted>{f.message}</Muted>
+                                {f.location && <Muted><Code>{f.location}</Code></Muted>}
+                            </Stack>
                         </div>
-                        <div style={{ color: COLORS.textMuted, fontSize: 12, lineHeight: 1.5 }}>{f.message}</div>
-                        {f.location && (
-                            <div style={{ color: COLORS.textMuted, fontSize: 11, marginTop: 2, fontFamily: 'monospace' }}>
-                                → {f.location}
-                            </div>
-                        )}
                     </li>
                 ))}
             </ul>
         )}
-    </section>
+    </Card>
 );
-
-const SeverityChip = ({ severity }: { severity: string }) => {
-    const color = severity === 'Error' ? COLORS.error : severity === 'Warning' ? COLORS.warning : COLORS.info;
-    return (
-        <span
-            style={{
-                fontSize: 10,
-                fontWeight: 700,
-                padding: '1px 6px',
-                background: color,
-                color: '#FFF',
-                borderRadius: 3,
-                textTransform: 'uppercase',
-                letterSpacing: 0.3,
-            }}
-        >
-            {severity[0]}
-        </span>
-    );
-};
