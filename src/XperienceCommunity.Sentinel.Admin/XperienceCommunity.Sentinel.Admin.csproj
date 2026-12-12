@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
@@ -10,7 +10,7 @@
     <AssemblyName>XperienceCommunity.Sentinel.Admin</AssemblyName>
 
     <PackageId>XperienceCommunity.Sentinel.Admin</PackageId>
-    <Version>0.4.5-alpha</Version>
+    <Version>0.5.0-alpha</Version>
     <Authors>Refined Element</Authors>
     <Company>Refined Element</Company>
     <Description>Admin UI for Sentinel for Xperience by Kentico. Adds a "Sentinel" application under Configuration in the Kentico admin — Dashboard with KPI tiles + recent scans + top rule offenders, Findings listing, Scan history listing, and an in-admin "Request a quote" contact form that submits sanitized scans to Refined Element. Ships alongside XperienceCommunity.Sentinel.Module; headless installs that don't want the admin surface can omit this package. Community project — not affiliated with or maintained by Kentico.</Description>
@@ -44,11 +44,13 @@
   <ItemGroup>
     <!--
       Kentico.Xperience.Admin transitively pulls Core and WebApp, so we don't re-reference those
-      here. Admin package major version must line up with the platform — pin to 31.x the same way
-      the main integration package does, reject 32.x automatic updates until we've verified the
-      admin surface still compiles.
+      here. Admin package major version must line up with the platform — pin to 32.x the same way
+      the main integration package does, and reject 33.x automatic updates until we've verified
+      the admin surface still compiles. The admin client's @kentico/* npm packages are on the
+      same major (see Client/package.json); they're webpack externals, so the bundle runs against
+      the host admin's copy and must not be built against a different major.
     -->
-    <PackageReference Include="Kentico.Xperience.Admin" Version="[31.0.0,32.0.0)" />
+    <PackageReference Include="Kentico.Xperience.Admin" Version="[32.0.0,33.0.0)" />
   </ItemGroup>
 
   <ItemGroup>

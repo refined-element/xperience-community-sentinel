@@ -12,7 +12,7 @@ Distributed as a `dotnet tool` (NuGet package `XperienceCommunity.Sentinel`, CLI
 
 ```
 xperience-community-sentinel/
-├── src/XperienceCommunity.Sentinel/              .NET 9 console app (the tool)
+├── src/XperienceCommunity.Sentinel/              .NET 10 console app (the tool)
 ├── tests/XperienceCommunity.Sentinel.Tests/      xUnit test project
 ├── docs/                             Architecture notes, rule catalog
 ├── XperienceCommunity.Sentinel.slnx
@@ -70,7 +70,8 @@ dotnet tool install --global --add-source ./src/XperienceCommunity.Sentinel/bin/
 ## Conventions
 
 - **Namespace:** `XperienceCommunity.Sentinel`
-- **Target:** `net9.0` (matches XbyK 31.x runtime)
+- **Target:** `net10.0` (matches the XbyK 32.x runtime). Kentico packages are pinned to `[32.0.0,33.0.0)`; the 0.4.x line (net9.0, XbyK 31.x) is the last one for 31.x hosts.
+- **Admin client:** Node.js 24+ (Kentico's minimum for admin UI builds on 32.x). Build UI from `@kentico/xperience-admin-components` and `Colors` tokens — no hand-rolled chrome, no hard-coded colours.
 - **Warnings as errors** is enabled. Fix warnings; don't suppress.
 - **Nullable reference types** on. Use `?` explicitly.
 - **xUnit** for tests. One test class per `Check`.

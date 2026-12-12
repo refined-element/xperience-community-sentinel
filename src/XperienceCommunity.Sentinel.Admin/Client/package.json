@@ -10,11 +10,11 @@
     "watch": "webpack --mode development --watch"
   },
   "dependencies": {
-    "@kentico/xperience-admin-base": "^31.0.0",
-    "@kentico/xperience-admin-components": "^31.0.0"
+    "@kentico/xperience-admin-base": "^32.0.0",
+    "@kentico/xperience-admin-components": "^32.0.0"
   },
   "devDependencies": {
-    "@kentico/xperience-webpack-config": "^31.0.0",
+    "@kentico/xperience-webpack-config": "^32.0.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "ts-loader": "^9.5.1",

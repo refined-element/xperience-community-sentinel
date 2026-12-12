@@ -35,6 +35,11 @@ internal sealed class SentinelContactService(
     {
         ArgumentNullException.ThrowIfNull(submission);
 
+        // Honour an already-cancelled token up front. On .NET 9 HttpClient threw for a
+        // pre-cancelled token before reaching the handler; on .NET 10 it no longer does, so a
+        // handler that never looks at the token would let a cancelled request run to completion.
+        cancellationToken.ThrowIfCancellationRequested();
+
         var endpoint = ResolveEndpoint();
 
         // Validate BEFORE handing to HttpClient. PostAsJsonAsync throws UriFormatException /
